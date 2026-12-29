@@ -76,7 +76,11 @@ test("two clients join by code, share map, move, leave and quick match", async (
   a.send("start");
   assert.deepEqual((await a.get("start")).start, (await b.get("start")).start);
   assert.equal((await a.get("state")).state.length, 1);
-  let state = (await b.get("state")).state.find((v) => v[0] === b.id);
+  let frame;
+  do {
+    frame = await b.get("state");
+  } while (frame.phase === "pick");
+  let state = frame.state.find((v) => v[0] === b.id);
   b.send("move", { x: 0, z: 1, yaw: 0 });
   await new Promise((r) => setTimeout(r, 300));
   let moved = false;
@@ -105,12 +109,12 @@ test("bot seeker round enters search after countdown", async (t) => {
   await a.get("profile");
   a.send("solo", { role: 2, bots: 1, map: 0 });
   await a.get("start");
-  assert.equal((await a.get("state")).phase, "hide");
-  await new Promise((r) => setTimeout(r, 15600));
+  assert.equal((await a.get("state")).phase, "pick");
+  await new Promise((r) => setTimeout(r, 25600));
   let msg;
   do {
     msg = await a.get("state");
-  } while (msg.phase === "hide");
+  } while (msg.phase !== "seek");
   assert.equal(msg.phase, "seek");
   assert.equal(msg.alive, 1);
 });
@@ -135,4 +139,64 @@ test("mobile manifest, icons and offline game modules are served", async (t) => 
   ]) {
     assert.equal((await fetch(url + path)).status, 200);
   }
+});
+import { begin, tick, action, duration } from "./engine.js";
+function round() {
+  let frames = [];
+  let r = {
+    role: 1,
+    duration: 90,
+    m: world({ map: 0 }),
+    players: [0, 1].map((id) => ({
+      id,
+      profile: {},
+      ws: { readyState: 1, send: (s) => (frames[id] = JSON.parse(s)) },
+    })),
+  };
+  begin(r);
+  return { r, frames, a: r.players[0], b: r.players[1], t: r.until };
+}
+test("five charges per role, no over-allocation, time limits and replay", () => {
+  for (let counts of [
+    [5, 0, 0, 0, 0],
+    [2, 3, 0, 0, 0],
+    [1, 1, 1, 1, 1],
+  ]) {
+    let { r, a, b, t } = round();
+    action(r, a, { cmd: "pick", charges: [6, 0, 0, 0, 0] }, t - 50);
+    assert.equal(a.charges[0], 0);
+    action(r, a, { cmd: "pick", charges: counts, ready: true }, t - 10);
+    tick(r, t);
+    assert.deepEqual(a.charges, counts);
+    assert.deepEqual(b.charges, [1, 1, 1, 1, 1]);
+    tick(r, t + 15000);
+    assert.equal(r.until, t + 105000);
+    action(r, a, { cmd: "pick", charges: [0, 0, 0, 0, 5] }, t + 15500);
+    assert.deepEqual(a.charges, counts);
+    begin(r);
+    assert.deepEqual(a.charges, [0, 0, 0, 0, 0]);
+  }
+  assert.equal(duration(-1), 150);
+  assert.equal(duration(900), 900);
+});
+test("radar, stealth, smoke, cleanse and catch immunity", () => {
+  let { r, a, b, t, frames } = round();
+  tick(r, t);
+  t += 15000;
+  Object.assign(b, { x: 0, z: 2.5 });
+  tick(r, t);
+  action(r, b, { cmd: "use", skill: 1 }, t);
+  action(r, a, { cmd: "use", skill: 0 }, t);
+  tick(r, t + 10);
+  assert.deepEqual(frames[0].dots, []);
+  action(r, b, { cmd: "use", skill: 0 }, t + 500);
+  assert.equal(r.clouds.length, 1);
+  action(r, a, { cmd: "use", skill: 4 }, t + 600);
+  assert.equal(r.clouds.length, 0);
+  action(r, b, { cmd: "use", skill: 4 }, t + 1100);
+  action(r, a, { cmd: "use", skill: 3 }, t + 1100);
+  tick(r, t + 1200);
+  assert.equal(b.out, false);
+  tick(r, t + 4200);
+  assert.equal(b.out, true);
 });

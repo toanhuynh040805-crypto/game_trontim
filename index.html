@@ -86,7 +86,15 @@
               >Số máy<input type="number" id="bots" min="0" max="11"
             /></label>
           </div>
-          <label id="publicLabel"
+          <label
+            >Thời gian tìm (30–900 giây)<input
+              id="duration"
+              type="number"
+              min="30"
+              max="900"
+              value="150"
+              required /></label
+          ><label id="publicLabel"
             ><input type="checkbox" id="pub" /> Cho phép ghép nhanh vào
             phòng</label
           >
@@ -108,6 +116,26 @@
       </article>
     </main>
     <aside hidden>
+      <div id="fog" hidden></div>
+      <div id="mini">
+        <canvas id="radar" width="300" height="300"></canvas>
+        <div>🟡 Bạn　🔵 Trốn　🔴 Tìm</div>
+      </div>
+      <button id="view">Góc 3</button>
+      <div id="effects"></div>
+      <div id="belt"></div>
+      <div id="picker" hidden>
+        <div id="pickCard">
+          <div id="pickTop">
+            <b id="pickTitle"></b><strong id="clock"></strong>
+          </div>
+          <div id="skills"></div>
+          <div id="pickBottom">
+            <button id="reset">Chọn lại</button
+            ><button id="confirm" class="primary"></button>
+          </div>
+        </div>
+      </div>
       <div id="status"></div>
       <button id="exit">Rời trận</button>
       <div id="pad"><i></i></div>

@@ -1,3 +1,5 @@
+import { abilities } from "./engine.js";
+import { free } from "./world.js";
 import * as T from "./three.module.js";
 import { maps, weather, props, colors, hats, world } from "./world.js";
 const $ = (id) => document.getElementById(id),
@@ -272,6 +274,7 @@ function draw(t) {
     for (let a of Object.values(actors))
       if (a.visible) a.position.lerp(a.userData.target, 0.42);
     camera.rotation.set(pitch, yaw, 0, "YXZ");
+    cameraFollow();
     let drops = scene.getObjectByName("drops");
     if (drops) drops.position.y = -((t * 0.001 * drops.userData.rate) % 7);
   }
@@ -412,6 +415,7 @@ $("back").onclick = () => {
 };
 $("go").onclick = () => {
   let data = {
+    duration: +$("duration").value,
     pub: $("pub").checked,
     items: Array.from(
       document.querySelectorAll("#items :checked"),
@@ -420,6 +424,7 @@ $("go").onclick = () => {
   };
   for (let k of ["map", "sky", "theme", "size", "houses", "role", "bots"])
     data[k] = +$(k).value;
+  if (!$("duration").checkValidity()) return toast("Chọn từ 30 đến 900 giây");
   if (
     (data.map === 10 && (!data.items.length || !$("houses").checkValidity())) ||
     !$("bots").checkValidity()
@@ -459,7 +464,11 @@ ws.onmessage = (e) => {
     screen("room");
     let l = d.lobby;
     $("roomTitle").textContent =
-      l.title + (l.pub ? " · Công khai" : " · Riêng tư");
+      l.title +
+      " · " +
+      l.duration +
+      "s" +
+      (l.pub ? " · Công khai" : " · Riêng tư");
     $("roomCode").textContent = "Phòng " + l.code;
     $("roster").innerText = l.players
       .map(
@@ -480,6 +489,7 @@ ws.onmessage = (e) => {
     screen(null);
     build(d.start.map);
     seeker = d.start.seek;
+    initRound(d.start.map);
     actors = {};
     yaw = pitch = 0;
     spawnHouses = d.start.map.houses;
@@ -506,7 +516,8 @@ ws.onmessage = (e) => {
       if (house) yaw = Math.atan2(self[1] - house.x, self[2] - house.z - 2);
       spawnHouses = null;
     }
-    locked = seeker === me && d.phase === "hide";
+    locked = d.phase === "pick" || (seeker === me && d.phase === "hide");
+    hud(d, self);
     $("scene").style.visibility = locked ? "hidden" : "visible";
     $("status").textContent =
       (self[4]
@@ -525,7 +536,7 @@ ws.onmessage = (e) => {
     let visible = new Set();
     for (let [id, x, z, angle] of d.state) {
       if (id === me) {
-        camera.position.set(x, 1.48, z);
+        bodyPos.set(x, 1.48, z);
         continue;
       }
       let a = actors[id];
@@ -660,3 +671,217 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 window.visualViewport?.addEventListener("resize", resize);
+const bodyPos = new T.Vector3(),
+  ctx = $("radar").getContext("2d");
+let third = false,
+  arena,
+  choices,
+  loadout,
+  phase,
+  confirmed,
+  smokes = [],
+  beltKey = "",
+  lastPhase;
+function toggleView() {
+  third = !third;
+  $("view").textContent = third ? "Góc 1" : "Góc 3";
+}
+$("view").onclick = toggleView;
+window.addEventListener("keydown", (e) => {
+  if (!game || e.repeat || phase === "pick") return;
+  if (e.code === "KeyV") toggleView();
+  if (/^[1-5]$/.test(e.key)) send("use", { skill: +e.key - 1 });
+});
+function cameraFollow() {
+  const self = actors[me];
+  if (!self) return;
+  camera.position.copy(bodyPos);
+  self.visible = false;
+  if (!third || locked) return;
+  self.position.set(bodyPos.x, 0, bodyPos.z);
+  self.rotation.y = yaw + Math.PI;
+  const angle = Math.max(-0.78, Math.min(0.19, pitch - 0.22));
+  camera.rotation.set(angle, yaw, 0, "YXZ");
+  const back = camera.getWorldDirection(new T.Vector3()).negate();
+  for (let step = 1; step <= 40; step++) {
+    const at = bodyPos.clone().addScaledVector(back, step * 0.1);
+    if (
+      !free(arena, at.x, at.z, 0.23) ||
+      (at.y > 2.75 &&
+        arena.houses.some(
+          (h) => Math.abs(at.x - h.x) < 2.7 && Math.abs(at.z - h.z) < 2.7,
+        ))
+    )
+      break;
+    camera.position.copy(at);
+    self.visible = step >= 11;
+  }
+}
+function initRound(map) {
+  arena = map;
+  smokes = [];
+  confirmed = false;
+  loadout = [0, 0, 0, 0, 0];
+  phase = "pick";
+  lastPhase = "";
+  beltKey = "";
+  choices = abilities[+(seeker === me)];
+  $("picker").hidden = false;
+  $("pickTitle").textContent =
+    (seeker === me ? "Đi tìm" : "Đi trốn") + " · Chọn 5 lượt";
+  $("skills").replaceChildren();
+  choices.forEach(([name, desc], i) => {
+    let row = document.createElement("div");
+    row.innerHTML =
+      "<div><b>" +
+      name +
+      "</b><small>" +
+      desc +
+      '</small></div><button aria-label="Giảm ' +
+      name +
+      '">−</button><b>0</b><button aria-label="Tăng ' +
+      name +
+      '">+</button>';
+    row.children[1].onclick = () => change(i, -1);
+    row.children[3].onclick = () => change(i, 1);
+    $("skills").append(row);
+  });
+  refreshPick();
+}
+function total() {
+  return loadout.reduce((a, b) => a + b, 0);
+}
+function change(i, n) {
+  if (confirmed || loadout[i] + n < 0 || total() + n > 5) return;
+  loadout[i] += n;
+  send("pick", { charges: loadout });
+  refreshPick();
+}
+function refreshPick() {
+  Array.from($("skills").children).forEach((row, i) => {
+    row.children[1].disabled = !loadout[i] || confirmed;
+    row.children[2].textContent = loadout[i];
+    row.children[3].disabled = total() === 5 || confirmed;
+  });
+  $("reset").disabled = confirmed;
+  $("confirm").disabled = confirmed;
+  $("confirm").textContent = confirmed
+    ? "Đã chọn đủ 5"
+    : total() === 5
+      ? "Chốt 5 lượt"
+      : "Tự chia " + (5 - total()) + " lượt còn lại";
+}
+$("reset").onclick = () => {
+  loadout.fill(0);
+  send("pick", { charges: loadout });
+  refreshPick();
+};
+$("confirm").onclick = () => {
+  for (let i = 0; total() < 5; i++) loadout[i]++;
+  confirmed = true;
+  send("pick", { charges: loadout, ready: true });
+  refreshPick();
+};
+function hud(d, self) {
+  phase = d.phase;
+  $("picker").hidden = phase !== "pick";
+  $("clock").textContent = d.left + "s";
+  $("mini").hidden = locked || self[4] || d.blind;
+  $("fog").hidden = !d.blind;
+  $("belt").hidden = phase !== "seek" || self[4];
+  $("view").hidden = phase === "pick";
+  $("pad").hidden = locked || self[4];
+  const labels = {
+    hide: "Ẩn dấu",
+    run: "Tăng tốc",
+    slow: "Bị làm chậm",
+    shield: "Khiên",
+    scan: "Radar",
+    reach: "Tầm xa",
+    immune: "Miễn mù",
+    pulse: "Hãm tốc",
+  };
+  $("effects").textContent = d.blind
+    ? "Trong khói"
+    : d.fx.map((k) => labels[k]).join(" · ");
+  if (lastPhase !== phase && phase === "seek")
+    toast("Chạm kỹ năng hoặc nhấn 1–5 để dùng");
+  lastPhase = phase;
+  const key = d.charges.join(",");
+  if (key !== beltKey) {
+    beltKey = key;
+    $("belt").replaceChildren();
+    d.charges.forEach((n, i) => {
+      if (!n) return;
+      const b = document.createElement("button");
+      b.title = choices[i][1];
+      b.textContent = i + 1 + " · " + choices[i][0] + " ×" + n;
+      b.onclick = () => send("use", { skill: i });
+      $("belt").append(b);
+    });
+  }
+  if (!$("mini").hidden) paintRadar(d, self);
+  for (let m of smokes) m.visible = false;
+  d.clouds.forEach(([x, z, delay, ox, oz], i) => {
+    if (!smokes[i]) {
+      let g = new T.Group();
+      part(g, 0xffb432, 0, 0, 0, 0.4, 0.4, 0.4, round);
+      for (let j = 0; j < 9; j++)
+        part(
+          g,
+          j % 2 ? 0x99a6b7 : 0xc8d1db,
+          Math.sin(j * 2.4) * 2,
+          1.3 + (j % 3) * 0.45,
+          Math.cos(j * 2.4) * 2,
+          4.7,
+          4.4,
+          4.7,
+          ball,
+        );
+      scene.add(g);
+      smokes.push(g);
+    }
+    let g = smokes[i],
+      f = 1 - Math.max(0, delay / 550);
+    g.visible = true;
+    g.position.set(
+      ox + (x - ox) * f,
+      delay > 0 ? 1.3 + 5 * f * (1 - f) : 0,
+      oz + (z - oz) * f,
+    );
+    g.children.forEach(
+      (o, j) => (o.visible = j === 0 ? delay > 0 : delay <= 0),
+    );
+  });
+}
+function paintRadar(d, self) {
+  const c = ctx,
+    k = 146 / arena.r;
+  c.setTransform(1, 0, 0, 1, 150, 150);
+  c.fillStyle = "#132f43";
+  c.fillRect(-150, -150, 300, 300);
+  c.fillStyle = "#658591";
+  for (let b of arena.blocks)
+    c.fillRect((b.x - b.w / 2) * k, (b.z - b.d / 2) * k, b.w * k, b.d * k);
+  function dot(x, z, col, size) {
+    c.beginPath();
+    c.arc(x * k, z * k, size, 0, Math.PI * 2);
+    c.fillStyle = col;
+    c.fill();
+    c.strokeStyle = "#fff";
+    c.lineWidth = 2;
+    c.stroke();
+  }
+  for (const [x, z, s] of d.dots) dot(x, z, s ? "#ff3846" : "#1695ff", 7);
+  c.save();
+  c.translate(self[1] * k, self[2] * k);
+  c.rotate(-yaw);
+  c.fillStyle = "#ffe35688";
+  c.beginPath();
+  c.moveTo(0, 0);
+  c.lineTo(-20, -35);
+  c.lineTo(20, -35);
+  c.fill();
+  c.restore();
+  dot(self[1], self[2], "#ffcf18", 9);
+}
