@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="vi">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1,user-scalable=no"
+  /><title>Nấp Đi! · Trốn tìm 3D</title
+  ><link rel="stylesheet" href="style.css" />
+  <body>
+    <canvas id="scene"></canvas>
+    <main>
+      <header>
+        <b>NẤP<span> ĐI!</span></b
+        ><button id="user" hidden></button>
+      </header>
+      <article>
+        <section id="auth">
+          <h1>Trốn tìm 3D</h1>
+          <p>Rủ hội bạn vào phòng hoặc thử tài trốn tìm cùng máy.</p>
+          <div id="login">Đang kết nối…</div>
+        </section>
+        <section id="edit" hidden>
+          <h2>Nhân vật của bạn</h2>
+          <input
+            id="nickname"
+            maxlength="18"
+            placeholder="Đặt tên trong game"
+          />
+          <div id="colors"></div>
+          <select id="hat"></select
+          ><button id="save" class="primary">Lưu nhân vật</button>
+        </section>
+        <section id="home" hidden>
+          <h2>Chọn cách chơi</h2>
+          <button id="quick" class="primary">Ghép nhanh online</button>
+          <div class="pair">
+            <button id="solo">Chơi với máy</button
+            ><button id="create">Tạo phòng</button>
+          </div>
+          <div class="pair">
+            <input
+              id="code"
+              placeholder="Mã phòng"
+              inputmode="numeric"
+              maxlength="6"
+            /><button id="join">Vào phòng</button>
+          </div>
+        </section>
+        <section id="setup" hidden>
+          <h2 id="heading"></h2>
+          <label>Bản đồ<select id="map"></select></label>
+          <div id="custom" hidden>
+            <div class="pair">
+              <label>Bối cảnh<select id="theme"></select></label
+              ><label>Thời tiết<select id="sky"></select></label>
+            </div>
+            <div class="pair">
+              <label>Diện tích<select id="size"></select></label
+              ><label
+                >Số nhà<input
+                  id="houses"
+                  type="number"
+                  min="0"
+                  max="20"
+                  value="6"
+              /></label>
+            </div>
+            <div id="items"></div>
+          </div>
+          <div class="pair">
+            <label>Vai của bạn<select id="role"></select></label
+            ><label
+              >Số máy<input type="number" id="bots" min="0" max="11"
+            /></label>
+          </div>
+          <label id="publicLabel"
+            ><input type="checkbox" id="pub" /> Cho phép ghép nhanh vào
+            phòng</label
+          >
+          <div class="pair">
+            <button id="back">Quay lại</button
+            ><button id="go" class="primary">Tiếp tục</button>
+          </div>
+        </section>
+        <section id="room" hidden>
+          <strong id="result"></strong>
+          <p id="roomTitle"></p>
+          <h2 id="roomCode"></h2>
+          <div id="roster"></div>
+          <div class="pair">
+            <button id="leave">Rời phòng</button
+            ><button id="start" class="primary">Bắt đầu</button>
+          </div>
+        </section>
+      </article>
+    </main>
+    <aside hidden>
+      <div id="status"></div>
+      <button id="exit">Rời trận</button>
+      <div id="pad"><i></i></div>
+      <footer>WASD di chuyển · Kéo để xoay · ← → quay</footer>
+    </aside>
+    <output hidden></output>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

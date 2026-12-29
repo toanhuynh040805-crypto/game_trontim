@@ -1,0 +1,21 @@
+{
+  "name": "nap-di",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "test": "node --test test.js",
+    "start": "node --env-file-if-exists=.env server.js",
+    "demo": "node server.js --demo"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "module",
+  "dependencies": {
+    "google-auth-library": "^11.4.1",
+    "three": "^0.188.0",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.3"
+  }
+}
