@@ -1,1 +1,8 @@
-cat: .gitignore: No such file or directory
+node_modules/
+.env*
+data/
+*.log
+dist/
+*.p12
+*.jks
+*.keystore

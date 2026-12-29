@@ -20,17 +20,24 @@ test("10 preset maps and 100 random layouts have usable spawns", () => {
     }
   }
 });
-async function boot(t, demo) {
+async function boot(t, demo, guest = false) {
   let proc = spawn(
     process.execPath,
     ["server.js", ...(demo ? ["--demo"] : [])],
-    { env: { ...process.env, PORT: "0", GOOGLE_CLIENT_ID: "" } },
+    {
+      env: {
+        ...process.env,
+        PORT: "0",
+        ALLOW_GUEST: guest ? "1" : "0",
+        GOOGLE_CLIENT_ID: "",
+      },
+    },
   );
   t.after(() => proc.kill());
   let [out] = await once(proc.stdout, "data");
   return "ws://127.0.0.1:" + String(out).trim().split(":").pop();
 }
-async function peer(url) {
+async function peer(url, guest = false) {
   let ws = new WebSocket(url),
     queue = [];
   ws.onmessage = (e) => queue.push(JSON.parse(e.data));
@@ -46,7 +53,7 @@ async function peer(url) {
     }
     throw Error(key);
   }
-  send("login");
+  send("login", { guest });
   return { send, get, ws };
 }
 test("normal server denies login without Google", async (t) => {
@@ -106,4 +113,26 @@ test("bot seeker round enters search after countdown", async (t) => {
   } while (msg.phase === "hide");
   assert.equal(msg.phase, "seek");
   assert.equal(msg.alive, 1);
+});
+test("guest cannot register or rename an account", async (t) => {
+  let a = await peer(await boot(t, false, true), true);
+  const { profile } = await a.get("guest");
+  a.send("profile", { name: "Changed" });
+  a.send("create");
+  assert.equal((await a.get("lobby")).lobby.players[0].name, profile.name);
+});
+test("mobile manifest, icons and offline game modules are served", async (t) => {
+  let url = (await boot(t, false)).replace("ws:", "http:");
+  const manifest = await (await fetch(url + "/manifest.webmanifest")).json();
+  assert.equal(manifest.orientation, "landscape");
+  for (let path of [
+    ...manifest.icons.map((i) => i.src),
+    "/sw.js",
+    "/local.js",
+    "/engine.js",
+    "/three.module.js",
+    "/three.core.js",
+  ]) {
+    assert.equal((await fetch(url + path)).status, 200);
+  }
 });

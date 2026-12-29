@@ -1,5 +1,17 @@
 # Nấp Đi! — Trốn tìm 3D
 
+## Chơi trên điện thoại và iPad
+
+[Chơi Nấp Đi!](https://nap-di-3d-toan.onrender.com/)
+
+- Android, iPhone và iPad có thể mở trực tiếp bằng trình duyệt. Trên Safari, dùng Chia sẻ → Thêm vào MH chính, bật Mở dưới dạng ứng dụng web nếu có rồi mở từ biểu tượng. Tắt khóa xoay, xoay ngang. Nút ⛶ yêu cầu toàn màn hình nếu trình duyệt hỗ trợ. Cần trái di chuyển, vuốt bên phải xoay góc nhìn.
+- Chọn **Chơi online · Khách** để nhận nhân vật tạm. Một người tạo phòng, những người khác nhập mã rồi chủ phòng bắt đầu. Máy chủ miễn phí có thể cần thời gian khởi động lại khi ít người chơi. Biến ALLOW_GUEST=1 cho phép khách, đặt về 0 để chỉ cho đăng nhập Google khi chơi mạng. Hồ sơ Google cần GOOGLE_CLIENT_ID và nơi lưu SQLite bền vững. Hệ thống file của bản miễn phí có thể bị đặt lại khi triển khai.
+- Chọn **Chơi với máy · Ngoại tuyến** để mô phỏng ngay trên thiết bị. Bản web cần truy cập mạng lần đầu và hoàn tất lưu bộ nhớ đệm. Android APK đã có tài nguyên offline. Không tạo tài khoản khi chơi ngoại tuyến.
+
+### Đóng gói APK thử nghiệm
+
+Dùng Node 24, JDK 21, Android SDK Platform 35 và Build Tools 35.0.1 trên Linux. Sau npm ci, cấu hình ANDROID_HOME, KEYSTORE (đường dẫn kho ký có một khóa), KS_PASS (mật khẩu của kho và khóa) bên ngoài Git. Chạy bash android/build.sh, kiểm tra dist/android/NapDi.apk. Thay URL ở android/bundle.js và host trong android/Main.java nếu đổi máy chủ. Phiên bản thử nghiệm dùng khóa ký riêng, cần gỡ bản cũ khi thay khóa. Chưa phát hành trên cửa hàng ứng dụng.
+
 Game trình duyệt tiếng Việt, Three.js + Node.js 24 + WebSocket + SQLite. Máy chủ quản lý vị trí, vật cản, đồng hồ và kết quả. Mỗi phòng có một người tìm, tối đa 12 nhân vật kể cả bot.
 
 ## Thử ngay trên máy cá nhân

@@ -280,6 +280,7 @@ function draw(t) {
 requestAnimationFrame(draw);
 import { localGame } from "./local.js";
 const native = location.protocol === "file:";
+let spawnHouses;
 let local,
   guest = false;
 const ws = native ? {} : new WebSocket(location.origin.replace(/^http/, "ws"));
@@ -481,6 +482,7 @@ ws.onmessage = (e) => {
     seeker = d.start.seek;
     actors = {};
     yaw = pitch = 0;
+    spawnHouses = d.start.map.houses;
     camera.fov = 76;
     camera.updateProjectionMatrix();
     camera.position.set(0, 1.48, 0);
@@ -497,6 +499,13 @@ ws.onmessage = (e) => {
   }
   if (d.state) {
     let self = d.state.find((a) => a[0] === me);
+    if (spawnHouses) {
+      const house = spawnHouses.find(
+        (h) => Math.abs(h.x - self[1]) < 2 && Math.abs(h.z - self[2]) < 2,
+      );
+      if (house) yaw = Math.atan2(self[1] - house.x, self[2] - house.z - 2);
+      spawnHouses = null;
+    }
     locked = seeker === me && d.phase === "hide";
     $("scene").style.visibility = locked ? "hidden" : "visible";
     $("status").textContent =
