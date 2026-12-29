@@ -278,8 +278,13 @@ function draw(t) {
   renderer.render(scene, camera);
 }
 requestAnimationFrame(draw);
-const ws = new WebSocket(location.origin.replace(/^http/, "ws"));
+import { localGame } from "./local.js";
+const native = location.protocol === "file:";
+let local,
+  guest = false;
+const ws = native ? {} : new WebSocket(location.origin.replace(/^http/, "ws"));
 function send(cmd, data = {}) {
+  if (local) return local({ ...data, cmd });
   if (ws.readyState === 1) ws.send(JSON.stringify({ ...data, cmd }));
 }
 function screen(id) {
@@ -297,12 +302,20 @@ function toast(t) {
   toastTimer = setTimeout(() => (o.hidden = true), 3800);
 }
 ws.onclose = () => {
+  if (local) return;
   toast("Mất kết nối. Tải lại trang để vào lại.");
   $("login").textContent = "Mất kết nối";
 };
 ws.onopen = async () => {
   let cfg = await (await fetch("/config")).json();
   $("login").textContent = "";
+  if (cfg.guest) {
+    const button = document.createElement("button");
+    button.className = "primary";
+    button.textContent = "Chơi online · Khách";
+    button.onclick = () => send("login", { guest: true });
+    $("login").append(button);
+  }
   if (cfg.demo) {
     let b = document.createElement("button");
     b.className = "primary";
@@ -326,7 +339,8 @@ ws.onopen = async () => {
     s.onerror = () =>
       ($("login").textContent = "Không tải được đăng nhập Google");
     document.head.append(s);
-  } else $("login").textContent = "Máy chủ cần cấu hình GOOGLE_CLIENT_ID.";
+  } else if (!cfg.guest)
+    $("login").textContent = "Máy chủ cần cấu hình GOOGLE_CLIENT_ID.";
 };
 function options(id, arr) {
   arr.forEach((v, i) => $(id).add(new Option(v, i)));
@@ -391,7 +405,8 @@ for (let id of ["solo", "create"])
   };
 $("map").onchange = () => ($("custom").hidden = $("map").value !== "10");
 $("back").onclick = () => {
-  $("user").hidden = false;
+  if (local) return screen("auth");
+  $("user").hidden = guest;
   screen("home");
 };
 $("go").onclick = () => {
@@ -418,17 +433,18 @@ ws.onmessage = (e) => {
   if (d.error) return toast(d.error);
   if (d.id) {
     me = d.id;
+    guest = !!d.guest;
     if (!d.profile) return edit();
     profile = d.profile;
     preview();
-    $("user").hidden = false;
+    $("user").hidden = guest;
     $("user").textContent = profile.name + " ✎";
     screen("home");
   }
   if (d.home) {
-    $("user").hidden = false;
+    $("user").hidden = guest;
     if (game) menu();
-    screen("home");
+    screen(local ? "auth" : "home");
     $("result").textContent = "";
   }
   if (d.result) {
@@ -436,6 +452,8 @@ ws.onmessage = (e) => {
     $("result").textContent = d.result;
   }
   if (d.lobby) {
+    keys = {};
+    jx = jz = 0;
     $("user").hidden = true;
     screen("room");
     let l = d.lobby;
@@ -455,6 +473,8 @@ ws.onmessage = (e) => {
       $("roster").innerText += "\nĐang chờ người ghép nhanh…";
   }
   if (d.start) {
+    keys = {};
+    jx = jz = 0;
     game = true;
     screen(null);
     build(d.start.map);
@@ -573,3 +593,61 @@ setInterval(() => {
     yaw,
   });
 }, 50);
+if (native) {
+  $("login").textContent = "";
+  $("online").hidden = false;
+  $("online").onclick = () => (location.href = window.gameURL);
+  $("wide").hidden = true;
+} else if ("serviceWorker" in navigator)
+  navigator.serviceWorker.register("/sw.js").catch(() => {});
+$("offline").onclick = () => {
+  if (!local) {
+    local = localGame((e) => ws.onmessage(e));
+    me = "local";
+    guest = true;
+    if (!native) {
+      ws.close();
+      $("login").replaceChildren();
+      $("online").hidden = false;
+      $("online").onclick = () => location.reload();
+    }
+  }
+  $("solo").click();
+};
+const root = document.documentElement;
+const installed = () =>
+  navigator.standalone ||
+  matchMedia("(display-mode: fullscreen)").matches ||
+  matchMedia("(display-mode: standalone)").matches;
+async function fullscreen() {
+  try {
+    if (!document.fullscreenElement && !installed()) {
+      const enter = root.requestFullscreen || root.webkitRequestFullscreen;
+      if (!enter) throw Error();
+      await enter.call(root);
+    }
+    await window.screen.orientation?.lock?.("landscape").catch(() => {});
+  } catch {
+    toast("Mở trong Safari → Chia sẻ → Thêm vào MH chính, rồi xoay ngang.");
+  }
+}
+$("wide").onclick = () =>
+  document.fullscreenElement ? document.exitFullscreen() : fullscreen();
+if (installed()) $("wide").hidden = true;
+for (const id of ["go", "start", "quick", "join"])
+  $(id).addEventListener("click", () => {
+    if (
+      !native &&
+      matchMedia("(any-pointer: coarse)").matches &&
+      (root.requestFullscreen || root.webkitRequestFullscreen)
+    )
+      fullscreen();
+  });
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    keys = {};
+    jx = jz = 0;
+    send("move", { x: 0, z: 0, yaw });
+  }
+});
+window.visualViewport?.addEventListener("resize", resize);

@@ -2,11 +2,23 @@
 <html lang="vi">
   <meta charset="utf-8" /><meta
     name="viewport"
-    content="width=device-width,initial-scale=1,user-scalable=no"
+    content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"
   /><title>Nấp Đi! · Trốn tìm 3D</title
   ><link rel="stylesheet" href="style.css" />
+  <link rel="manifest" href="/manifest.webmanifest" /><link
+    rel="apple-touch-icon"
+    href="/icon192.png"
+  />
+  <meta name="theme-color" content="#152f43" /><meta
+    name="apple-mobile-web-app-capable"
+    content="yes"
+  /><meta
+    name="apple-mobile-web-app-status-bar-style"
+    content="black-translucent"
+  />
   <body>
     <canvas id="scene"></canvas>
+    <button id="wide" aria-label="Toàn màn hình">⛶</button>
     <main>
       <header>
         <b>NẤP<span> ĐI!</span></b
@@ -17,6 +29,8 @@
           <h1>Trốn tìm 3D</h1>
           <p>Rủ hội bạn vào phòng hoặc thử tài trốn tìm cùng máy.</p>
           <div id="login">Đang kết nối…</div>
+          <button id="offline">Chơi với máy · Ngoại tuyến</button>
+          <button id="online" hidden>Vào máy chủ online</button>
         </section>
         <section id="edit" hidden>
           <h2>Nhân vật của bạn</h2>
@@ -99,6 +113,7 @@
       <div id="pad"><i></i></div>
       <footer>WASD di chuyển · Kéo để xoay · ← → quay</footer>
     </aside>
+    <div id="rotate">Xoay ngang thiết bị để chơi toàn màn hình</div>
     <output hidden></output>
     <script type="module" src="app.js"></script>
   </body>
