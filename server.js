@@ -1,13 +1,4 @@
-import {
-  action,
-  duration,
-  send,
-  all,
-  lobby,
-  begin,
-  tick,
-  end,
-} from "./engine.js";
+import { duration, send, all, lobby, begin, tick, end } from "./engine.js";
 import { icon } from "./icons.js";
 const icons = { "/icon192.png": icon(192), "/icon512.png": icon(512) };
 import http from "node:http";
@@ -209,8 +200,7 @@ wss.on("connection", (ws) => {
           if (d.cmd === "solo") begin(room);
           else lobby(room);
         }
-      } else if (d.cmd === "pick" || d.cmd === "use") action(r, p, d);
-      else if (d.cmd === "leave") leave(p);
+      } else if (d.cmd === "leave") leave(p);
       else if (d.cmd === "start" && p.id === r.host && r.phase === "wait")
         begin(r);
       else if (

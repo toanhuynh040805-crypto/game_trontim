@@ -1,4 +1,4 @@
-import { action, duration, begin, tick } from "./engine.js";
+import { duration, begin, tick } from "./engine.js";
 import { world } from "./world.js";
 // Run the same simulation, without account creation or a network connection.
 export function localGame(receive) {
@@ -28,8 +28,7 @@ export function localGame(receive) {
           profile: { name: "Máy " + i, color: i % 6, hat: i % 4 },
         });
       begin(room);
-    } else if (d.cmd === "pick" || d.cmd === "use") action(room, player, d);
-    else if (d.cmd === "start" && room?.phase === "wait") begin(room);
+    } else if (d.cmd === "start" && room?.phase === "wait") begin(room);
     else if (d.cmd === "move")
       Object.assign(player, { dx: d.x, dz: d.z, yaw: d.yaw });
     else if (d.cmd === "leave") {

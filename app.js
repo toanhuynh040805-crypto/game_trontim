@@ -1,4 +1,3 @@
-import { abilities } from "./engine.js";
 import { free } from "./world.js";
 import * as T from "./three.module.js";
 import { maps, weather, props, colors, hats, world } from "./world.js";
@@ -37,14 +36,17 @@ const ink = 0x192a42;
 function avatar(p) {
   let g = new T.Group(),
     c = colors[p.color];
+  g.userData.limbs = [];
   part(g, c, 0, 0.74, 0, 0.87, 0.92, 0.76, round);
   part(g, c, 0, 1.35, 0, 1.24, 1.06, 1.12, round);
   part(g, 0xffeed4, 0, 1.32, 0.24, 1.06, 0.82, 0.74, round);
   for (let s of [-1, 1]) {
     part(g, ink, s * 0.19, 1.36, 0.58, 0.086, 0.16, 0.075, round);
     part(g, 0xff937e, s * 0.31, 1.25, 0.534, 0.12, 0.055, 0.049, round);
-    part(g, ink, s * 0.204, 0.21, 0.05, 0.32, 0.39, 0.44, round);
-    part(g, c, s * 0.42, 0.7, 0, 0.26, 0.55, 0.32, round).rotation.z = s * 0.25;
+    const foot = part(g, ink, s * 0.204, 0.21, 0.05, 0.32, 0.39, 0.44, round);
+    const arm = part(g, c, s * 0.42, 0.7, 0, 0.26, 0.55, 0.32, round);
+    arm.rotation.z = s * 0.25;
+    g.userData.limbs.push({ s, foot, arm });
     if (p.hat === 1)
       part(g, c, s * 0.38, 1.8, 0, 0.4, 0.52, 0.4, cone).rotation.z = -s * 0.28;
   }
@@ -100,7 +102,7 @@ function build(m, menu = false) {
     r = m.r,
     ground = [
       0x8ccc64, 0x927e91, 0x579668, 0xa6a69e, 0xedfaff, 0xbac854, 0x7e969c,
-      0xe4b673, 0x97ce79, 0xffdf9f,
+      0xe4b673, 0x97ce79, 0xffdf9f, 0x78818a, 0x9fc475, 0x938a7a,
     ][m.i];
   part(g, ground, 0, -0.12, 0, r * 2, 0.24, r * 2);
   for (let s of [-1, 1]) {
@@ -144,7 +146,90 @@ function build(m, menu = false) {
       0.12,
       ball,
     );
+  if ([6, 10, 11, 12].includes(m.i)) {
+    for (let lane = -r + 7; lane < r; lane += 7) {
+      part(g, 0x47505b, 0, 0.006, lane, r * 2, 0.01, 1.96);
+      for (let x = -r + 1; x < r; x += 3)
+        part(g, 0xffe7a5, x, 0.014, lane, 1.42, 0.008, 0.075);
+    }
+  }
   for (let { x, z, w, d, k } of m.blocks) {
+    if (k === 6 || k === 7) {
+      const truck = k === 7,
+        paint = [0xf7b93d, 0xe95049, 0x388bc9, 0x32ad99, 0xf5ede2][
+          Math.abs(Math.floor(x * 4 + z * 2)) % 5
+        ];
+      part(g, paint, x, 0.76, z, 1.87, 0.83, d);
+      part(
+        g,
+        0x24475e,
+        x,
+        1.43,
+        z + (truck ? 1.29 : -0.14),
+        1.66,
+        0.63,
+        truck ? 1.55 : 2.37,
+      );
+      part(
+        g,
+        paint,
+        x,
+        1.78,
+        z + (truck ? 1.29 : -0.14),
+        1.73,
+        0.13,
+        truck ? 1.62 : 2.45,
+      );
+      if (truck) {
+        part(g, 0xe1dfce, x, 1.57, z - 0.94, 1.9, 1.9, 2.72);
+        part(g, paint, x, 1.62, z - 0.94, 1.93, 0.28, 2.74);
+      }
+      for (let side of [-1, 1]) {
+        part(
+          g,
+          paint,
+          x + side * 0.83,
+          1.44,
+          z + (truck ? 1.15 : 0),
+          0.09,
+          0.64,
+          0.135,
+        );
+        part(g, 0xfff6c3, x + side * 0.62, 0.86, z + d / 2, 0.41, 0.24, 0.045);
+        part(g, 0x9d2326, x + side * 0.62, 0.86, z - d / 2, 0.35, 0.26, 0.05);
+        for (let end of [-1, 1]) {
+          let center = z + end * (d / 2 - 0.67);
+          part(
+            g,
+            ink,
+            x + side * 0.86,
+            0.42,
+            center,
+            0.83,
+            0.26,
+            0.83,
+            disc,
+          ).rotation.z = Math.PI / 2;
+          part(
+            g,
+            0xbecdd2,
+            x + side * 1,
+            0.42,
+            center,
+            0.44,
+            0.05,
+            0.44,
+            disc,
+          ).rotation.z = Math.PI / 2;
+        }
+      }
+      part(g, ink, x, 0.68, z + d / 2, 0.75, 0.24, 0.055);
+      part(g, 0xb2c0c3, x, 0.42, z + d / 2, 1.8, 0.15, 0.1);
+      if (m.i === 10)
+        for (let side of [-1, 1])
+          part(g, 0xf7ebbf, x + side * 1.28, 0.022, z, 0.07, 0.02, 4.9);
+    }
+
     part(g, 0x506649, x, 0.009, z, w * 1.3, 0.01, d * 1.3, disc);
     if (k === 5) {
       part(g, 0xffe3b8, x, 1.5, z, w, 3, d);
@@ -197,21 +282,53 @@ function build(m, menu = false) {
       }
     }
   }
-  for (let { x, z } of m.houses) {
-    part(
-      g,
-      [0xde6041, 0x396684, 0x498793][Math.abs(Math.round(x + z)) % 3],
-      x,
-      3.68,
-      z,
-      5.2,
-      1.6,
-      5.2,
-      cone,
-    ).rotation.y = Math.PI / 4;
-    part(g, 0x7a4a35, x, 2.75, z + 2, 4.7, 0.53, 0.4);
-    part(g, 0xffcc44, x, 2.67, z + 2.24, 0.48, 0.26, 0.16);
-    part(g, 0x89584a, x + 1.38, 3.99, z - 0.6, 0.62, 1.43, 0.64);
+  for (const { x, z, style } of m.houses) {
+    const tint = [0xb65238, 0x368080, 0x405c79][style];
+    part(g, 0xc79a72, x, 0.025, z, 4.06, 0.04, 4.05);
+    part(g, 0xffe2b2, x, 2.94, z, 4.55, 0.12, 4.35);
+    if (style === 0) {
+      part(g, tint, x, 3.68, z, 5.2, 1.6, 5.2, cone).rotation.y = Math.PI / 4;
+      part(g, 0x89584a, x + 1.38, 3.99, z - 0.6, 0.62, 1.43, 0.64);
+    } else if (style === 1) {
+      part(g, tint, x, 3, z, 4.95, 0.25, 4.8);
+      for (let j = -4; j <= 4; j++)
+        part(
+          g,
+          j % 2 ? 0xfff1ce : 0xe5654e,
+          x + j * 0.5,
+          2.52,
+          z + 2.51,
+          0.5,
+          0.15,
+          0.94,
+        ).rotation.x = 0.31;
+      part(g, 0xf3c776, x, 3.38, z + 1.7, 2.2, 0.68, 0.17);
+      for (let side of [-1, 1])
+        part(g, ink, x + side * 0.65, 3.3, z + 1.7, 0.1, 0.65, 0.2);
+    } else {
+      for (let side of [-1, 1])
+        part(g, tint, x + side * 1.2, 3.42, z, 2.65, 0.21, 4.9).rotation.z =
+          -side * 0.32;
+      part(g, 0x99b1c3, x + 2.16, 2.6, z, 0.33, 0.8, 2.1);
+    }
+    for (let side of [-1, 1]) {
+      const sx = x + side * 1.55;
+      part(g, tint, sx, 1.57, z + 2.18, 1.1, 1.11, 0.1);
+      part(
+        g,
+        night ? 0xffdc82 : 0x90cee1,
+        sx,
+        1.57,
+        z + 2.24,
+        0.9,
+        0.93,
+        0.055,
+      );
+      part(g, tint, sx, 1.57, z + 2.28, 0.065, 1, 0.04);
+      part(g, tint, x + side * 0.96, 1.16, z + 2.17, 0.12, 2.32, 0.16);
+    }
+    part(g, tint, x, 2.66, z + 2, 4.6, 0.68, 0.38);
+    part(g, 0xffce50, x, 2.61, z + 2.22, 0.49, 0.2, 0.12);
   }
   if (menu) {
     part(g, 0x579849, 0, 0.12, 0, 3.65, 0.25, 3.65, disc);
@@ -256,7 +373,31 @@ function menu() {
   preview();
 }
 menu();
+let prevTime = 0;
+function gait(a, t, dt) {
+  const data = a.userData,
+    moving = t < data.walkUntil;
+  data.stride =
+    (data.stride || 0) +
+    ((moving ? 1 : 0) - (data.stride || 0)) * Math.min(dt * 13, 1);
+  data.step = (data.step || 0) + dt * 14 * data.stride;
+  const swing = Math.sin(data.step) * data.stride;
+  for (let { s, foot, arm } of data.limbs) {
+    foot.position.z = 0.05 + s * swing * 0.27;
+    foot.position.y =
+      0.21 + Math.max(0, s * Math.cos(data.step)) * 0.15 * data.stride;
+    foot.rotation.x = -s * swing * 0.54;
+    arm.position.z = -s * swing * 0.24;
+    arm.rotation.x = s * swing * 0.95;
+  }
+  a.position.y = Math.abs(swing) * 0.068;
+  a.rotation.z = swing * 0.045;
+  a.rotation.x = 0.1 * data.stride;
+}
 function draw(t) {
+  const dt = Math.min(0.09, (t - prevTime) / 1000);
+  prevTime = t;
+
   requestAnimationFrame(draw);
   if (!game) {
     let mobile = camera.aspect <= 1;
@@ -275,6 +416,9 @@ function draw(t) {
       if (a.visible) a.position.lerp(a.userData.target, 0.42);
     camera.rotation.set(pitch, yaw, 0, "YXZ");
     cameraFollow();
+    for (let a of Object.values(actors)) if (a.visible) gait(a, t, dt);
+    if (!third && !locked && actors[me]?.userData.walkUntil > t)
+      camera.position.y += Math.sin(t * 0.019) * 0.024;
     let drops = scene.getObjectByName("drops");
     if (drops) drops.position.y = -((t * 0.001 * drops.userData.rate) % 7);
   }
@@ -394,7 +538,7 @@ function edit() {
 $("save").onclick = () =>
   send("profile", { ...profile, name: $("nickname").value });
 $("quick").onclick = () =>
-  send("quick", { map: Math.floor(Math.random() * 10) });
+  send("quick", { map: Math.floor(Math.random() * maps.length) });
 $("join").onclick = () => send("join", { code: $("code").value.trim() });
 let mode;
 for (let id of ["solo", "create"])
@@ -407,7 +551,8 @@ for (let id of ["solo", "create"])
     $("bots").value = id === "solo" ? 5 : 0;
     $("bots").min = id === "solo" ? 1 : 0;
   };
-$("map").onchange = () => ($("custom").hidden = $("map").value !== "10");
+$("map").onchange = () =>
+  ($("custom").hidden = +$("map").value !== maps.length);
 $("back").onclick = () => {
   if (local) return screen("auth");
   $("user").hidden = guest;
@@ -426,7 +571,8 @@ $("go").onclick = () => {
     data[k] = +$(k).value;
   if (!$("duration").checkValidity()) return toast("Chọn từ 30 đến 900 giây");
   if (
-    (data.map === 10 && (!data.items.length || !$("houses").checkValidity())) ||
+    (data.map === maps.length &&
+      (!data.items.length || !$("houses").checkValidity())) ||
     !$("bots").checkValidity()
   )
     return toast("Kiểm tra số nhà, số máy và chọn ít nhất một vật");
@@ -489,7 +635,7 @@ ws.onmessage = (e) => {
     screen(null);
     build(d.start.map);
     seeker = d.start.seek;
-    initRound(d.start.map);
+    arena = d.start.map;
     actors = {};
     yaw = pitch = 0;
     spawnHouses = d.start.map.houses;
@@ -516,8 +662,10 @@ ws.onmessage = (e) => {
       if (house) yaw = Math.atan2(self[1] - house.x, self[2] - house.z - 2);
       spawnHouses = null;
     }
-    locked = d.phase === "pick" || (seeker === me && d.phase === "hide");
-    hud(d, self);
+    locked = seeker === me && d.phase === "hide";
+    $("mini").hidden = locked || self[4];
+    $("pad").hidden = locked || self[4];
+    if (!$("mini").hidden) paintRadar(d, self);
     $("scene").style.visibility = locked ? "hidden" : "visible";
     $("status").textContent =
       (self[4]
@@ -535,6 +683,14 @@ ws.onmessage = (e) => {
       d.alive;
     let visible = new Set();
     for (let [id, x, z, angle] of d.state) {
+      const info = actors[id].userData;
+      if (
+        info.lastX !== undefined &&
+        Math.hypot(info.lastX - x, info.lastZ - z) > 0.01
+      )
+        info.walkUntil = performance.now() + 105;
+      info.lastX = x;
+      info.lastZ = z;
       if (id === me) {
         bodyPos.set(x, 1.48, z);
         continue;
@@ -674,23 +830,15 @@ window.visualViewport?.addEventListener("resize", resize);
 const bodyPos = new T.Vector3(),
   ctx = $("radar").getContext("2d");
 let third = false,
-  arena,
-  choices,
-  loadout,
-  phase,
-  confirmed,
-  smokes = [],
-  beltKey = "",
-  lastPhase;
+  arena;
 function toggleView() {
   third = !third;
   $("view").textContent = third ? "Góc 1" : "Góc 3";
 }
 $("view").onclick = toggleView;
 window.addEventListener("keydown", (e) => {
-  if (!game || e.repeat || phase === "pick") return;
+  if (!game || e.repeat) return;
   if (e.code === "KeyV") toggleView();
-  if (/^[1-5]$/.test(e.key)) send("use", { skill: +e.key - 1 });
 });
 function cameraFollow() {
   const self = actors[me];
@@ -716,143 +864,6 @@ function cameraFollow() {
     camera.position.copy(at);
     self.visible = step >= 11;
   }
-}
-function initRound(map) {
-  arena = map;
-  smokes = [];
-  confirmed = false;
-  loadout = [0, 0, 0, 0, 0];
-  phase = "pick";
-  lastPhase = "";
-  beltKey = "";
-  choices = abilities[+(seeker === me)];
-  $("picker").hidden = false;
-  $("pickTitle").textContent =
-    (seeker === me ? "Đi tìm" : "Đi trốn") + " · Chọn 5 lượt";
-  $("skills").replaceChildren();
-  choices.forEach(([name, desc], i) => {
-    let row = document.createElement("div");
-    row.innerHTML =
-      "<div><b>" +
-      name +
-      "</b><small>" +
-      desc +
-      '</small></div><button aria-label="Giảm ' +
-      name +
-      '">−</button><b>0</b><button aria-label="Tăng ' +
-      name +
-      '">+</button>';
-    row.children[1].onclick = () => change(i, -1);
-    row.children[3].onclick = () => change(i, 1);
-    $("skills").append(row);
-  });
-  refreshPick();
-}
-function total() {
-  return loadout.reduce((a, b) => a + b, 0);
-}
-function change(i, n) {
-  if (confirmed || loadout[i] + n < 0 || total() + n > 5) return;
-  loadout[i] += n;
-  send("pick", { charges: loadout });
-  refreshPick();
-}
-function refreshPick() {
-  Array.from($("skills").children).forEach((row, i) => {
-    row.children[1].disabled = !loadout[i] || confirmed;
-    row.children[2].textContent = loadout[i];
-    row.children[3].disabled = total() === 5 || confirmed;
-  });
-  $("reset").disabled = confirmed;
-  $("confirm").disabled = confirmed;
-  $("confirm").textContent = confirmed
-    ? "Đã chọn đủ 5"
-    : total() === 5
-      ? "Chốt 5 lượt"
-      : "Tự chia " + (5 - total()) + " lượt còn lại";
-}
-$("reset").onclick = () => {
-  loadout.fill(0);
-  send("pick", { charges: loadout });
-  refreshPick();
-};
-$("confirm").onclick = () => {
-  for (let i = 0; total() < 5; i++) loadout[i]++;
-  confirmed = true;
-  send("pick", { charges: loadout, ready: true });
-  refreshPick();
-};
-function hud(d, self) {
-  phase = d.phase;
-  $("picker").hidden = phase !== "pick";
-  $("clock").textContent = d.left + "s";
-  $("mini").hidden = locked || self[4] || d.blind;
-  $("fog").hidden = !d.blind;
-  $("belt").hidden = phase !== "seek" || self[4];
-  $("view").hidden = phase === "pick";
-  $("pad").hidden = locked || self[4];
-  const labels = {
-    hide: "Ẩn dấu",
-    run: "Tăng tốc",
-    slow: "Bị làm chậm",
-    shield: "Khiên",
-    scan: "Radar",
-    reach: "Tầm xa",
-    immune: "Miễn mù",
-    pulse: "Hãm tốc",
-  };
-  $("effects").textContent = d.blind
-    ? "Trong khói"
-    : d.fx.map((k) => labels[k]).join(" · ");
-  if (lastPhase !== phase && phase === "seek")
-    toast("Chạm kỹ năng hoặc nhấn 1–5 để dùng");
-  lastPhase = phase;
-  const key = d.charges.join(",");
-  if (key !== beltKey) {
-    beltKey = key;
-    $("belt").replaceChildren();
-    d.charges.forEach((n, i) => {
-      if (!n) return;
-      const b = document.createElement("button");
-      b.title = choices[i][1];
-      b.textContent = i + 1 + " · " + choices[i][0] + " ×" + n;
-      b.onclick = () => send("use", { skill: i });
-      $("belt").append(b);
-    });
-  }
-  if (!$("mini").hidden) paintRadar(d, self);
-  for (let m of smokes) m.visible = false;
-  d.clouds.forEach(([x, z, delay, ox, oz], i) => {
-    if (!smokes[i]) {
-      let g = new T.Group();
-      part(g, 0xffb432, 0, 0, 0, 0.4, 0.4, 0.4, round);
-      for (let j = 0; j < 9; j++)
-        part(
-          g,
-          j % 2 ? 0x99a6b7 : 0xc8d1db,
-          Math.sin(j * 2.4) * 2,
-          1.3 + (j % 3) * 0.45,
-          Math.cos(j * 2.4) * 2,
-          4.7,
-          4.4,
-          4.7,
-          ball,
-        );
-      scene.add(g);
-      smokes.push(g);
-    }
-    let g = smokes[i],
-      f = 1 - Math.max(0, delay / 550);
-    g.visible = true;
-    g.position.set(
-      ox + (x - ox) * f,
-      delay > 0 ? 1.3 + 5 * f * (1 - f) : 0,
-      oz + (z - oz) * f,
-    );
-    g.children.forEach(
-      (o, j) => (o.visible = j === 0 ? delay > 0 : delay <= 0),
-    );
-  });
 }
 function paintRadar(d, self) {
   const c = ctx,

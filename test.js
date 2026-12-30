@@ -3,14 +3,14 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { world, free, clear } from "./world.js";
 import { once } from "node:events";
-test("10 preset maps and 100 random layouts have usable spawns", () => {
-  for (let i = 0; i < 110; i++) {
+test("13 preset maps and 100 random layouts have usable spawns", () => {
+  for (let i = 0; i < 113; i++) {
     let m = world(
-      i < 10
+      i < 13
         ? { map: i }
-        : { map: 10, size: i % 3, houses: i % 21, items: [i % 5] },
+        : { map: 13, size: i % 3, houses: i % 21, items: [i % 7] },
     );
-    if (i < 10) assert.deepEqual(m, world({ map: i }));
+    if (i < 13) assert.deepEqual(m, world({ map: i }));
     else assert.equal(m.houses.length, i % 21);
     assert(free(m, 0, 0));
     for (let s of m.spots) assert(free(m, s.x, s.z));
@@ -69,17 +69,14 @@ test("two clients join by code, share map, move, leave and quick match", async (
     p.send("profile", { name: "Toàn" });
     await p.get("profile");
   }
-  a.send("create", { role: 1, map: 10, bots: 2 });
+  a.send("create", { role: 1, map: 13, bots: 2 });
   let { lobby } = await a.get("lobby");
   b.send("join", { code: lobby.code });
   assert.equal((await b.get("lobby")).lobby.players.length, 4);
   a.send("start");
   assert.deepEqual((await a.get("start")).start, (await b.get("start")).start);
   assert.equal((await a.get("state")).state.length, 1);
-  let frame;
-  do {
-    frame = await b.get("state");
-  } while (frame.phase === "pick");
+  const frame = await b.get("state");
   let state = frame.state.find((v) => v[0] === b.id);
   b.send("move", { x: 0, z: 1, yaw: 0 });
   await new Promise((r) => setTimeout(r, 300));
@@ -109,8 +106,8 @@ test("bot seeker round enters search after countdown", async (t) => {
   await a.get("profile");
   a.send("solo", { role: 2, bots: 1, map: 0 });
   await a.get("start");
-  assert.equal((await a.get("state")).phase, "pick");
-  await new Promise((r) => setTimeout(r, 25600));
+  assert.equal((await a.get("state")).phase, "hide");
+  await new Promise((r) => setTimeout(r, 15600));
   let msg;
   do {
     msg = await a.get("state");
@@ -140,63 +137,44 @@ test("mobile manifest, icons and offline game modules are served", async (t) => 
     assert.equal((await fetch(url + path)).status, 200);
   }
 });
-import { begin, tick, action, duration } from "./engine.js";
-function round() {
-  let frames = [];
-  let r = {
+import { begin, tick, route } from "./engine.js";
+test("vehicles block motion and sight, bot can reach every preset spawn", () => {
+  for (let map = 0; map < 13; map++) {
+    const m = world({ map }),
+      r = { m };
+    if (map >= 10) assert(m.blocks.some((b) => b.k >= 6));
+    for (const b of m.blocks.filter((b) => b.k >= 6)) {
+      assert(!free(m, b.x, b.z));
+      assert(!clear(m, { x: b.x - 1.5, z: b.z }, { x: b.x + 1.5, z: b.z }));
+    }
+    for (const spot of m.spots)
+      assert(
+        route(r, { x: 0, z: 0 }, spot).length > 0,
+        JSON.stringify({ map, spot }),
+      );
+  }
+});
+test("classic round goes straight to hiding with no skills", () => {
+  const frames = [];
+  const r = {
+    m: world({ map: 10 }),
+    duration: 45,
     role: 1,
-    duration: 90,
-    m: world({ map: 0 }),
     players: [0, 1].map((id) => ({
       id,
-      profile: {},
       ws: { readyState: 1, send: (s) => (frames[id] = JSON.parse(s)) },
     })),
   };
   begin(r);
-  return { r, frames, a: r.players[0], b: r.players[1], t: r.until };
-}
-test("five charges per role, no over-allocation, time limits and replay", () => {
-  for (let counts of [
-    [5, 0, 0, 0, 0],
-    [2, 3, 0, 0, 0],
-    [1, 1, 1, 1, 1],
-  ]) {
-    let { r, a, b, t } = round();
-    action(r, a, { cmd: "pick", charges: [6, 0, 0, 0, 0] }, t - 50);
-    assert.equal(a.charges[0], 0);
-    action(r, a, { cmd: "pick", charges: counts, ready: true }, t - 10);
-    tick(r, t);
-    assert.deepEqual(a.charges, counts);
-    assert.deepEqual(b.charges, [1, 1, 1, 1, 1]);
-    tick(r, t + 15000);
-    assert.equal(r.until, t + 105000);
-    action(r, a, { cmd: "pick", charges: [0, 0, 0, 0, 5] }, t + 15500);
-    assert.deepEqual(a.charges, counts);
-    begin(r);
-    assert.deepEqual(a.charges, [0, 0, 0, 0, 0]);
-  }
-  assert.equal(duration(-1), 150);
-  assert.equal(duration(900), 900);
-});
-test("radar, stealth, smoke, cleanse and catch immunity", () => {
-  let { r, a, b, t, frames } = round();
-  tick(r, t);
-  t += 15000;
-  Object.assign(b, { x: 0, z: 2.5 });
-  tick(r, t);
-  action(r, b, { cmd: "use", skill: 1 }, t);
-  action(r, a, { cmd: "use", skill: 0 }, t);
-  tick(r, t + 10);
+  const t = r.until;
+  tick(r, t - 14999);
+  assert.equal(frames[0].phase, "hide");
+  assert.equal(frames[0].left, 15);
   assert.deepEqual(frames[0].dots, []);
-  action(r, b, { cmd: "use", skill: 0 }, t + 500);
-  assert.equal(r.clouds.length, 1);
-  action(r, a, { cmd: "use", skill: 4 }, t + 600);
-  assert.equal(r.clouds.length, 0);
-  action(r, b, { cmd: "use", skill: 4 }, t + 1100);
-  action(r, a, { cmd: "use", skill: 3 }, t + 1100);
-  tick(r, t + 1200);
-  assert.equal(b.out, false);
-  tick(r, t + 4200);
-  assert.equal(b.out, true);
+  assert(!("charges" in frames[1]));
+  tick(r, t);
+  assert.equal(r.until, t + 45000);
+  Object.assign(r.players[1], { x: 1, z: 0 });
+  tick(r, t + 60);
+  assert(r.players[1].out);
 });

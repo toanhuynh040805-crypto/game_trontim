@@ -1,10 +1,12 @@
 # Nấp Đi! — Trốn tìm 3D
 
-## Bản 1.1 · Kỹ năng và góc nhìn
+## Bản 1.2 · Trốn tìm cổ điển
 
-- Chủ phòng chọn 30–900 giây cho thời gian tìm, mặc định 150. Mỗi trận bắt đầu bằng 10 giây chia 5 lượt kỹ năng, sau đó 15 giây đi trốn. Nhấn +/− để phân bổ, có thể chọn cùng một kỹ năng 5 lần. Nếu chưa đủ, phần còn lại tự chia lần lượt từ trái sang phải theo thứ tự 1–5. Chốt sẽ khóa lựa chọn.
-- Khi bắt đầu tìm, nhấn nút kỹ năng hoặc phím số 1–5. Người trốn có Khói, Ẩn dấu, Mồi giả, Bứt tốc và Khiên. Nhắm hướng nhìn trước khi ném khói hoặc thả mồi. Khói làm mù mọi người trong bán kính 4 m kể cả người ném. Người tìm có Radar, Hãm tốc, Truy đuổi, Tầm xa và Phá khói.
-- Nhấn V hoặc nút Góc 3 / Góc 1 để đổi camera. Camera tự thu lại gần tường. Trên bản đồ nhỏ, vàng là bạn, xanh là người trốn và đỏ là người tìm. Người tìm chỉ thấy người trốn trong 11 m trừ khi bật Radar. Ẩn dấu chống cả Radar, nhân vật vẫn có thể bị nhìn thấy và bị bắt.
+- Bắt đầu ngay với 15 giây để trốn. Hai phe không có kỹ năng. Chọn thời gian tìm từ 30 đến 900 giây.
+- Bấm V hoặc nút Góc 3 / Góc 1 để đổi góc nhìn. Trên bản đồ, vàng là bạn, xanh là người trốn và đỏ là người tìm. Người tìm thấy người trốn trong 11 m.
+- Thêm Bãi đỗ xe, Khu phố sân vườn và Kho vận ven đô. Ô tô và xe tải là vật cản cố định. Chọn chúng trong mục Tự tạo ngẫu nhiên.
+- Bản Android 1.2 dùng gói vn.kumo.napdi.classic để cài song song với bản 1.1.
+
 ## Chơi trên điện thoại và iPad
 
 [Chơi Nấp Đi!](https://nap-di-3d-toan.onrender.com/)
@@ -45,7 +47,7 @@ Mở http://127.0.0.1:3000 bằng Chrome hoặc Edge có WebGL 2. Bản demo ch�
 ## Luật chơi
 
 - Chơi với máy cho phép chọn vai và 1–11 bot. Ghép nhanh tìm phòng công khai còn trống hoặc tạo phòng chờ. Chủ phòng quyết định lúc bắt đầu. Tạo phòng có thể thêm máy và đặt vai cho chủ phòng.
-- Chọn một trong 10 bản đồ hoặc Tự tạo ngẫu nhiên. Chọn chủ đề, thời tiết, kích thước, số nhà và nhóm đồ vật. Bản đồ được tạo khi lập phòng và giữ nguyên khi chơi lại. Tạo phòng mới để đổi bố cục.
+- Chọn một trong 13 bản đồ hoặc Tự tạo ngẫu nhiên. Chọn chủ đề, thời tiết, kích thước, số nhà và nhóm đồ vật. Bản đồ được tạo khi lập phòng và giữ nguyên khi chơi lại. Tạo phòng mới để đổi bố cục.
 - Người trốn có 15 giây chuẩn bị, sau đó người tìm có mặc định 150 giây. Đến gần dưới 1,65 m và không có vật cản sẽ tự bắt. Người bị bắt đứng yên xem tiếp. Còn ít nhất một người trốn khi hết giờ thì phe trốn thắng.
 - Máy tính dùng WASD và kéo chuột hoặc phím trái/phải. Trên điện thoại dùng cần bên trái, vuốt bên phải để nhìn. Nên xoay ngang.
 - Mất kết nối sẽ rời phòng. Nếu người tìm thoát thì trận dừng. Chưa có tự kết nối lại, xếp hạng hay lưu lịch sử.
