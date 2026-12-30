@@ -178,3 +178,37 @@ test("classic round goes straight to hiding with no skills", () => {
   tick(r, t + 60);
   assert(r.players[1].out);
 });
+test("minimap hides opponents in both directions without hiding visible 3D actors", () => {
+  const frames = [];
+  const room = {
+    role: 1,
+    m: {
+      r: 20,
+      sky: 0,
+      blocks: [],
+      spots: [
+        { x: 3, z: 0 },
+        { x: 4, z: 0 },
+      ],
+    },
+    players: [0, 1, 2].map((id) => ({
+      id,
+      ws: { readyState: 1, send: (data) => (frames[id] = JSON.parse(data)) },
+    })),
+  };
+  begin(room);
+  for (const t of [room.until - 10000, room.until]) {
+    tick(room, t);
+    assert.deepEqual(frames[0].dots, []);
+    for (const id of [1, 2]) {
+      const mate = room.players[3 - id];
+      assert.deepEqual(frames[id].dots, [[mate.x, mate.z, 0]]);
+    }
+  }
+  assert(frames[0].state.some(([id]) => id === 1));
+  assert(frames[1].state.some(([id]) => id === 0));
+  room.players[1].x = 1;
+  tick(room, room.until - 500);
+  assert.deepEqual(frames[2].dots, []);
+  assert.deepEqual(frames[1].dots, []);
+});

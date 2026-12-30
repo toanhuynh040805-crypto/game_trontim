@@ -3,7 +3,7 @@
 ## Bản 1.2 · Trốn tìm cổ điển
 
 - Bắt đầu ngay với 15 giây để trốn. Hai phe không có kỹ năng. Chọn thời gian tìm từ 30 đến 900 giây.
-- Bấm V hoặc nút Góc 3 / Góc 1 để đổi góc nhìn. Trên bản đồ, vàng là bạn, xanh là người trốn và đỏ là người tìm. Người tìm thấy người trốn trong 11 m.
+- Bấm V hoặc nút Góc 3 / Góc 1 để đổi góc nhìn. Bản đồ nhỏ chỉ hiện bạn (vàng) và đồng đội chưa bị bắt (xanh). Hai phe không thấy nhau trên bản đồ nhỏ.
 - Thêm Bãi đỗ xe, Khu phố sân vườn và Kho vận ven đô. Ô tô và xe tải là vật cản cố định. Chọn chúng trong mục Tự tạo ngẫu nhiên.
 - Bản Android 1.2 dùng gói vn.kumo.napdi.classic để cài song song với bản 1.1.
 

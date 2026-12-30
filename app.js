@@ -635,6 +635,7 @@ ws.onmessage = (e) => {
     screen(null);
     build(d.start.map);
     seeker = d.start.seek;
+    $("legend").textContent = seeker === me ? "🟡 Bạn" : "🟡 Bạn　🔵 Đồng đội";
     arena = d.start.map;
     actors = {};
     yaw = pitch = 0;
@@ -883,7 +884,8 @@ function paintRadar(d, self) {
     c.lineWidth = 2;
     c.stroke();
   }
-  for (const [x, z, s] of d.dots) dot(x, z, s ? "#ff3846" : "#1695ff", 7);
+  if (seeker !== me)
+    for (const [x, z, s] of d.dots) if (!s) dot(x, z, "#1695ff", 7);
   c.save();
   c.translate(self[1] * k, self[2] * k);
   c.rotate(-yaw);

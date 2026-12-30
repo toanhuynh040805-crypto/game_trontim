@@ -162,14 +162,11 @@ function tick(r, now) {
           )
           .map((q) => [q.id, q.x, q.z, q.yaw, q.out]),
         phase: r.phase,
-        dots:
-          p.out || (p.seek && r.phase === "hide")
-            ? []
-            : r.players
-                .filter(
-                  (q) => q !== p && !q.out && (!p.seek || dist(p, q) <= 11),
-                )
-                .map((q) => [q.x, q.z, q.seek ? 1 : 0]),
+        dots: p.out
+          ? []
+          : r.players
+              .filter((q) => q !== p && !q.out && q.seek === p.seek)
+              .map((q) => [q.x, q.z, q.seek ? 1 : 0]),
         left: Math.ceil((r.until - now) / 1000),
         alive: r.players.filter((q) => !q.out && !q.seek).length,
       });

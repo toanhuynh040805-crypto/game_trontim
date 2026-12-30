@@ -1,4 +1,4 @@
-const version = "napdi-mobile-v4";
+const version = "napdi-mobile-v5";
 const files = [
   "/",
   "/style.css",
